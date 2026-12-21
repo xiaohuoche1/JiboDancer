@@ -1,0 +1,41 @@
+[0;36m==> [1;39mCleaning…[m
+[0;36m==> [1;36mNotice:[m Build may be slow as Theos isn’t using all available CPU cores on this computer. Consider upgrading GNU Make: https://theos.dev/docs/parallel-building
+[1;31m> [1;3;39mMaking all for tweak JiboDancer…[m
+[0;32m==> [1;39mCompiling src/JBDEntry.m (arm64)…[m
+[0;32m==> [1;39mCompiling src/JBDConfig.m (arm64)…[m
+[0;32m==> [1;39mCompiling src/JBDChoreo.m (arm64)…[m
+[0;32m==> [1;39mCompiling src/JBDFigure.m (arm64)…[m
+[0;32m==> [1;39mCompiling src/JBDWindow.m (arm64)…[m
+[1msrc/JBDWindow.m:13:17: [0m[0;1;31merror: [0m[1mmethod definition for 'pokeJump' not found [-Werror,-Wincomplete-implementation][0m
+   13 | @implementation JBDDancerController[0m
+      | [0;1;32m                ^
+[0m   14 | + (instancetype)shared{static id x;static dispatch_once_t once;dispatch_once(&once,^{x=[self new];});return x;}[0m
+   15 | - (void)start{dispatch_async(dispatch_get_main_queue(),^{JBDSeedDefaultsIfNeeded();self.config=JBDReadConfig();if(!self.window){self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];self.window.windowLevel=UIWindowLevelStatusBar+1;self.window.backgroundColor=UIColor.clearColor;UIViewController*vc=[UIViewController new];vc.view.backgroundColor=UIColor.clearColor;self.window.rootViewController=vc;self.dancer=[JBDDancerView new];[vc.view addSubview:self.dancer];UIPanGestureRecognizer*p=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(pan:)];[self.dancer addGestureRecognizer:p];UITapGestureRecognizer*d=[[UITapGestureRecognizer alloc]initWithTarget:self action:@selector(double:)];d.numberOfTapsRequired=2;[self.dancer addGestureRecognizer:d];UITapGestureRecognizer*t=[[UITapGestureRecognizer alloc]initWithTarget:self action:@selector(tap:)];[t requireGestureRecognizerToFail:d];[self.dancer addGestureRecognizer:t];__weak typeof(self)w=self;notify_register_dispatch(JBD_NOTIFY_PREFS,&_token,dispatch_get_main_queue(),^(int n){[w start];});}CGFloat s=self.config.size;self.dancer.frame=CGRectMake(self.config.anchorX*UIScreen.mainScreen.bounds.size.width-s/2,self.config.anchorY,s,s);self.dancer.style=self.config.style;self.dancer.tempo=self.config.tempo;self.dancer.alpha=self.config.opacity;self.window.hidden=!self.config.enabled;self.running=self.config.enabled;if(self.running)[self.dancer resume];else[self.dancer pause];[self.timer invalidate];self.timer=nil;if(self.running&&self.config.wander)self.timer=[NSTimer scheduledTimerWithTimeInterval:5 target:self selector:@selector(wander) userInfo:nil repeats:YES];});}[0m
+   16 | - (void)stop{[self.timer invalidate];[self.dancer pause];self.window.hidden=YES;self.running=NO;}[0m
+   17 | - (void)tap:(id)x{if(self.config.tapJump)[self.dancer pokeJump];}[0m
+   18 | - (void)double:(id)x{NSInteger s=(self.config.style+1)%4;JBDSetValue(JBDKeyStyle,@(s));JBDPostPrefsChanged();}[0m
+   19 | - (void)pan:(UIPanGestureRecognizer*)g{CGPoint d=[g translationInView:self.window];self.dancer.center=CGPointMake(self.dancer.center.x+d.x,self.dancer.center.y+d.y);[g setTranslation:CGPointZero inView:self.window];if(g.state==UIGestureRecognizerStateEnded){JBDSetValue(JBDKeyAnchorX,@(self.dancer.center.x/UIScreen.mainScreen.bounds.size.width));JBDSetValue(JBDKeyAnchorY,@(self.dancer.frame.origin.y));}}[0m
+   20 | - (void)wander{CGRect b=UIScreen.mainScreen.bounds;CGFloat s=self.dancer.bounds.size.width,x=s/2+arc4random_uniform((uint32_t)MAX(1,b.size.width-s)),y=b.size.height*.45+arc4random_uniform((uint32_t)MAX(1,b.size.height*.45-s));[UIView animateWithDuration:1.5 animations:^{self.dancer.center=CGPointMake(x,y);}];}[0m
+   21 | @end[0m
+[1msrc/JBDWindow.h:10:51: [0m[0;1;36mnote: [0mmethod 'pokeJump' declared here[0m
+   10 | + (instancetype)shared;- (void)start;- (void)stop;- (void)pokeJump;- (void)cycleStyle;[0m
+      | [0;1;32m                                                  ^
+[0m[1msrc/JBDWindow.m:13:17: [0m[0;1;31merror: [0m[1mmethod definition for 'cycleStyle' not found [-Werror,-Wincomplete-implementation][0m
+   13 | @implementation JBDDancerController[0m
+      | [0;1;32m                ^
+[0m   14 | + (instancetype)shared{static id x;static dispatch_once_t once;dispatch_once(&once,^{x=[self new];});return x;}[0m
+   15 | - (void)start{dispatch_async(dispatch_get_main_queue(),^{JBDSeedDefaultsIfNeeded();self.config=JBDReadConfig();if(!self.window){self.window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];self.window.windowLevel=UIWindowLevelStatusBar+1;self.window.backgroundColor=UIColor.clearColor;UIViewController*vc=[UIViewController new];vc.view.backgroundColor=UIColor.clearColor;self.window.rootViewController=vc;self.dancer=[JBDDancerView new];[vc.view addSubview:self.dancer];UIPanGestureRecognizer*p=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(pan:)];[self.dancer addGestureRecognizer:p];UITapGestureRecognizer*d=[[UITapGestureRecognizer alloc]initWithTarget:self action:@selector(double:)];d.numberOfTapsRequired=2;[self.dancer addGestureRecognizer:d];UITapGestureRecognizer*t=[[UITapGestureRecognizer alloc]initWithTarget:self action:@selector(tap:)];[t requireGestureRecognizerToFail:d];[self.dancer addGestureRecognizer:t];__weak typeof(self)w=self;notify_register_dispatch(JBD_NOTIFY_PREFS,&_token,dispatch_get_main_queue(),^(int n){[w start];});}CGFloat s=self.config.size;self.dancer.frame=CGRectMake(self.config.anchorX*UIScreen.mainScreen.bounds.size.width-s/2,self.config.anchorY,s,s);self.dancer.style=self.config.style;self.dancer.tempo=self.config.tempo;self.dancer.alpha=self.config.opacity;self.window.hidden=!self.config.enabled;self.running=self.config.enabled;if(self.running)[self.dancer resume];else[self.dancer pause];[self.timer invalidate];self.timer=nil;if(self.running&&self.config.wander)self.timer=[NSTimer scheduledTimerWithTimeInterval:5 target:self selector:@selector(wander) userInfo:nil repeats:YES];});}[0m
+   16 | - (void)stop{[self.timer invalidate];[self.dancer pause];self.window.hidden=YES;self.running=NO;}[0m
+   17 | - (void)tap:(id)x{if(self.config.tapJump)[self.dancer pokeJump];}[0m
+   18 | - (void)double:(id)x{NSInteger s=(self.config.style+1)%4;JBDSetValue(JBDKeyStyle,@(s));JBDPostPrefsChanged();}[0m
+   19 | - (void)pan:(UIPanGestureRecognizer*)g{CGPoint d=[g translationInView:self.window];self.dancer.center=CGPointMake(self.dancer.center.x+d.x,self.dancer.center.y+d.y);[g setTranslation:CGPointZero inView:self.window];if(g.state==UIGestureRecognizerStateEnded){JBDSetValue(JBDKeyAnchorX,@(self.dancer.center.x/UIScreen.mainScreen.bounds.size.width));JBDSetValue(JBDKeyAnchorY,@(self.dancer.frame.origin.y));}}[0m
+   20 | - (void)wander{CGRect b=UIScreen.mainScreen.bounds;CGFloat s=self.dancer.bounds.size.width,x=s/2+arc4random_uniform((uint32_t)MAX(1,b.size.width-s)),y=b.size.height*.45+arc4random_uniform((uint32_t)MAX(1,b.size.height*.45-s));[UIView animateWithDuration:1.5 animations:^{self.dancer.center=CGPointMake(x,y);}];}[0m
+   21 | @end[0m
+[1msrc/JBDWindow.h:10:68: [0m[0;1;36mnote: [0mmethod 'cycleStyle' declared here[0m
+   10 | + (instancetype)shared;- (void)start;- (void)stop;- (void)pokeJump;- (void)cycleStyle;[0m
+      | [0;1;32m                                                                   ^
+[0m2 errors generated.
+make[3]: *** [/Users/runner/work/JiboDancer/JiboDancer/.theos/obj/arm64/src/JBDWindow.m.7119a6d2.o] Error 1
+make[2]: *** [/Users/runner/work/JiboDancer/JiboDancer/.theos/obj/arm64/JiboDancer.dylib] Error 2
+make[1]: *** [internal-library-all_] Error 2
+make: *** [JiboDancer.all.tweak.variables] Error 2
