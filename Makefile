@@ -15,7 +15,6 @@ JiboDancer_FILES = src/JBDEntry.m src/JBDConfig.m src/JBDChoreo.m src/JBDFigure.
 JiboDancer_FRAMEWORKS = Foundation UIKit QuartzCore CoreGraphics
 JiboDancer_CFLAGS = -fobjc-arc -fobjc-exceptions -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-deprecated-declarations -Wno-objc-missing-super-calls
 JiboDancer_LDFLAGS = -undefined dynamic_lookup
-JiboDancer_LIBRARIES += notify
 
 ifeq ($(THEOS_PACKAGE_SCHEME),roothide)
 JiboDancer_LIBRARIES += roothide
@@ -29,7 +28,6 @@ JiboDancerSettings_FRAMEWORKS = Foundation UIKit
 JiboDancerSettings_PRIVATE_FRAMEWORKS = Preferences
 JiboDancerSettings_CFLAGS = -fobjc-arc -fobjc-exceptions -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-deprecated-declarations
 JiboDancerSettings_LDFLAGS = -undefined dynamic_lookup
-JiboDancerSettings_LIBRARIES = notify
 JiboDancerSettings_INSTALL_PATH = /Library/PreferenceBundles
 
 include $(THEOS_MAKE_PATH)/tweak.mk
