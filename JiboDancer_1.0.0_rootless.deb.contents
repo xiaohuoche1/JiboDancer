@@ -1,0 +1,15 @@
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 .
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library/MobileSubstrate
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library/MobileSubstrate/DynamicLibraries
+-rwxr-xr-x root/wheel   204624 2026-12-21 16:07 var/jb/Library/MobileSubstrate/DynamicLibraries/JiboDancer.dylib
+-rw-r--r-- root/wheel       93 2026-12-21 16:07 var/jb/Library/MobileSubstrate/DynamicLibraries/JiboDancer.plist
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library/PreferenceBundles
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library/PreferenceBundles/JiboDancerSettings.bundle
+-rw-r--r-- root/wheel      298 2026-12-21 16:07 var/jb/Library/PreferenceBundles/JiboDancerSettings.bundle/Info.plist
+-rwxr-xr-x root/wheel   169280 2026-12-21 16:07 var/jb/Library/PreferenceBundles/JiboDancerSettings.bundle/JiboDancerSettings
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library/PreferenceLoader
+drwxr-xr-x root/wheel        0 2026-12-21 16:07 var/jb/Library/PreferenceLoader/Preferences
+-rw-r--r-- root/wheel      108 2026-12-21 16:07 var/jb/Library/PreferenceLoader/Preferences/JiboDancerSettings.plist
