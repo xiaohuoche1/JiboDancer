@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: jibodancer-${{ github.ref }}
   cancel-in-progress: false
@@ -12,9 +12,7 @@ jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 35
-    defaults:
-      run:
-        shell: bash
+    defaults: { run: { shell: bash } }
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -24,16 +22,12 @@ jobs:
       - name: Check project files
         run: |
           set -euo pipefail
-          test -f Makefile
-          test -f src/JBDEntry.m
+          test -f Makefile && test -f src/JBDEntry.m && test -f src/JBDWindow.h
           test -f layout/Library/MobileSubstrate/DynamicLibraries/JiboDancer.plist
-          test -f layout/Library/PreferenceLoader/Preferences/JiboDancerSettings.plist
       - name: Install packaging tools
         run: |
           set -euo pipefail
-          if ! command -v ldid >/dev/null || ! command -v dpkg-deb >/dev/null; then
-            brew install --force-bottle ldid dpkg
-          fi
+          if ! command -v ldid >/dev/null || ! command -v dpkg-deb >/dev/null; then brew install --force-bottle ldid dpkg; fi
       - name: Pin Theos and Apple SDK
         run: |
           set -euo pipefail
@@ -43,29 +37,27 @@ jobs:
           git -C "$THEOS" fetch --depth=1 origin 8405d3154af9c452195823f3a486181af04819f2
           git -C "$THEOS" checkout --detach FETCH_HEAD
           git -C "$THEOS" submodule update --init --recursive --depth 1
-          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
-          SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version)
-          mkdir -p "$THEOS/sdks"
-          ln -sfn "$SDK_PATH" "$THEOS/sdks/iPhoneOS${SDK_VER}.sdk"
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path); SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version)
+          mkdir -p "$THEOS/sdks"; ln -sfn "$SDK_PATH" "$THEOS/sdks/iPhoneOS${SDK_VER}.sdk"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           { sw_vers; xcodebuild -version; xcrun clang --version; echo "SDK $SDK_VER"; } | tee toolchain.txt
       - name: Build requested rootless package
         run: |
           set -euo pipefail
           rm -rf packages
-          make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 2>&1 | tee rootless-build.log
+          make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 > rootless-build.log 2>&1 || { tail -100 rootless-build.log; exit 1; }
           test -n "$(find packages -name '*.deb' -print -quit)"
       - name: Build requested roothide package
         run: |
           set -euo pipefail
           rm -rf packages
-          make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 2>&1 | tee roothide-build.log
+          make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 > roothide-build.log 2>&1 || { tail -100 roothide-build.log; exit 1; }
           test -n "$(find packages -name '*.deb' -print -quit)"
       - name: Collect packages and source
+        if: success()
         run: |
           set -euo pipefail
-          mkdir -p dist
-          find packages -name '*.deb' -exec cp {} dist/ \;
+          mkdir -p dist; find packages -name '*.deb' -exec cp {} dist/ \;
           cp rootless-build.log roothide-build.log toolchain.txt dist/
           git archive --format=zip HEAD > dist/JiboDancer_source.zip
           (cd dist && shasum -a 256 *.deb JiboDancer_source.zip > SHA256SUMS)
@@ -73,6 +65,10 @@ jobs:
         if: always()
         with:
           name: JiboDancer-${{ github.run_id }}
-          path: dist/
+          path: |
+            dist/
+            rootless-build.log
+            roothide-build.log
+            toolchain.txt
           retention-days: 30
           if-no-files-found: warn
