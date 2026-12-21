@@ -19,11 +19,21 @@ jobs:
       HOMEBREW_NO_ANALYTICS: 1
     steps:
       - uses: actions/checkout@v4
-      - name: Check project files
+      - name: Sanity check sources and metadata
         run: |
           set -euo pipefail
-          test -f Makefile && test -f src/JBDEntry.m && test -f src/JBDWindow.h
+          test -f Makefile
+          test -f JiboDancer.plist
           test -f layout/Library/MobileSubstrate/DynamicLibraries/JiboDancer.plist
+          test -f layout/Library/PreferenceLoader/Preferences/JiboDancerSettings.plist
+          test -f layout/Library/PreferenceBundles/JiboDancerSettings.bundle/Info.plist
+          test -f postinst
+          for f in src/JBDEntry.m src/JBDConfig.m src/JBDChoreo.m src/JBDFigure.m src/JBDWindow.m src/JBDSettings.m src/JBDCommon.h src/JBDWindow.h src/JBDChoreo.h; do test -f "$f"; done
+          grep -q '^Package: com.zaka.jibodancer' control
+          grep -q '^Version: 1.0.0' control
+          grep -q '^Architecture:' control
+          wc -c control README.md postinst
+          echo "metadata OK"
       - name: Install packaging tools
         run: |
           set -euo pipefail
@@ -45,37 +55,46 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf packages
-          make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 > rootless-build.log 2>&1 || { tail -100 rootless-build.log; exit 1; }
+          make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 > rootless-build.log 2>&1 || { tail -80 rootless-build.log; exit 1; }
           test -n "$(find packages -name '*.deb' -print -quit)"
       - name: Build requested roothide package
         run: |
           set -euo pipefail
           rm -rf packages
-          make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 > roothide-build.log 2>&1 || { tail -100 roothide-build.log; exit 1; }
+          make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 > roothide-build.log 2>&1 || { tail -80 roothide-build.log; exit 1; }
           test -n "$(find packages -name '*.deb' -print -quit)"
-      - name: Collect packages and source
+      - name: Collect packages and verify contents
         if: success()
         run: |
           set -euo pipefail
-          mkdir -p dist; find packages -name '*.deb' -exec cp {} dist/ \;
+          mkdir -p dist
+          find packages -name '*.deb' -exec cp {} dist/ \;
+          for d in dist/*.deb; do
+            echo "== $d"
+            dpkg-deb -f "$d" Package Version Architecture
+            dpkg-deb -c "$d" | tee "$d.contents"
+            grep -q 'DynamicLibraries/JiboDancer.dylib' "$d.contents"
+            grep -q 'PreferenceBundles/JiboDancerSettings.bundle' "$d.contents"
+            grep -q 'PostInst' "$d.contents"
+          done
           cp rootless-build.log roothide-build.log toolchain.txt dist/
           git archive --format=zip HEAD > dist/JiboDancer_source.zip
           (cd dist && shasum -a 256 *.deb JiboDancer_source.zip > SHA256SUMS)
-      - name: Publish diagnostics branch
+      - name: Publish diagnostics and artifacts branch
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -u
-          mkdir -p /tmp/jbd-diag
-          cp rootless-build.log roothide-build.log toolchain.txt /tmp/jbd-diag/ 2>/dev/null || true
-          test -d dist && cp -R dist/. /tmp/jbd-diag/ || true
-          cd /tmp/jbd-diag
+          mkdir -p /tmp/jbd
+          cp rootless-build.log roothide-build.log toolchain.txt /tmp/jbd/ 2>/dev/null || true
+          test -d dist && cp -R dist/. /tmp/jbd/ || true
+          cd /tmp/jbd
           git init -q
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -A
-          git commit -qm "JiboDancer CI run $GITHUB_RUN_ID logs" || exit 0
+          git commit -qm "JiboDancer CI run $GITHUB_RUN_ID" || exit 0
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"refs/heads/ci-${GITHUB_RUN_ID}" || true
       - uses: actions/upload-artifact@v4
         if: always()
