@@ -31,7 +31,6 @@ jobs:
           for f in src/JBDEntry.m src/JBDConfig.m src/JBDChoreo.m src/JBDFigure.m src/JBDWindow.m src/JBDSettings.m src/JBDCommon.h src/JBDWindow.h src/JBDChoreo.h; do test -f "$f"; done
           grep -q '^Package: com.zaka.jibodancer' control
           grep -q '^Version: 1.0.0' control
-          grep -q '^Architecture:' control
           wc -c control README.md postinst
           echo "metadata OK"
       - name: Install packaging tools
@@ -54,33 +53,55 @@ jobs:
       - name: Build requested rootless package
         run: |
           set -euo pipefail
+          mkdir -p dist
           rm -rf packages
           make clean package THEOS_PACKAGE_SCHEME=rootless THEOS_PACKAGE_DEBUG=0 > rootless-build.log 2>&1 || { tail -80 rootless-build.log; exit 1; }
-          test -n "$(find packages -name '*.deb' -print -quit)"
+          cp packages/*.deb dist/JiboDancer_1.0.0_rootless.deb
       - name: Build requested roothide package
         run: |
           set -euo pipefail
           rm -rf packages
           make clean package THEOS_PACKAGE_SCHEME=roothide THEOS_PACKAGE_DEBUG=0 > roothide-build.log 2>&1 || { tail -80 roothide-build.log; exit 1; }
-          test -n "$(find packages -name '*.deb' -print -quit)"
-      - name: Collect packages and verify contents
+          cp packages/*.deb dist/JiboDancer_1.0.0_roothide.deb
+      - name: Verify both packages
         if: success()
         run: |
           set -euo pipefail
-          mkdir -p dist
-          find packages -name '*.deb' -exec cp {} dist/ \;
-          for d in dist/*.deb; do
-            echo "== $d"
-            dpkg-deb -f "$d" Package Version Architecture
-            dpkg-deb -c "$d" | tee "$d.contents"
-            grep -q 'DynamicLibraries/JiboDancer.dylib' "$d.contents"
-            grep -q 'PreferenceBundles/JiboDancerSettings.bundle' "$d.contents"
-            grep -q 'PostInst' "$d.contents"
+          for pair in "rootless:var/jb/" "roothide:"; do
+            scheme=${pair%%:*}; prefix=${pair#*:}
+            d="dist/JiboDancer_1.0.0_${scheme}.deb"
+            echo "===== $d (prefix '${prefix}') ====="
+            dpkg-deb -f "$d" Package Version Architecture Section
+            test "$(dpkg-deb -f "$d" Package)" = "com.zaka.jibodancer"
+            test "$(dpkg-deb -f "$d" Version)" = "1.0.0"
+            if [ "$scheme" = rootless ]; then
+              test "$(dpkg-deb -f "$d" Architecture)" = "iphoneos-arm64"
+            else
+              test "$(dpkg-deb -f "$d" Architecture)" = "iphoneos-arm64e"
+            fi
+            dpkg-deb -c "$d" > "$d.contents"
+            cat "$d.contents"
+            test -n "$(grep "\./${prefix}Library/MobileSubstrate/DynamicLibraries/JiboDancer.dylib" "$d.contents")"
+            test -n "$(grep "\./${prefix}Library/PreferenceBundles/JiboDancerSettings.bundle/JiboDancerSettings" "$d.contents")"
+            test -n "$(grep "\./${prefix}Library/PreferenceLoader/Preferences/JiboDancerSettings.plist" "$d.contents")"
+            dpkg-deb -e "$d" "dist/ctrl-${scheme}"
+            ls -l "dist/ctrl-${scheme}"
+            test -f "dist/ctrl-${scheme}/postinst"
+            dpkg-deb --fsys-tarfile "$d" | tar -xO "./${prefix}Library/PreferenceBundles/JiboDancerSettings.bundle/Info.plist" > "dist/info-${scheme}.plist"
+            grep -q 'NSPrincipalClass' "dist/info-${scheme}.plist"
+            grep -q 'JBDSettingsController' "dist/info-${scheme}.plist"
+            echo "----- $scheme OK -----"
           done
+          lipo -info dist/JiboDancer_1.0.0_rootless.deb 2>/dev/null || true
+          rm -rf dist/ctrl-* dist/*.deb.contents dist/info-*.plist.bak
+      - name: Archive source and hashes
+        if: success()
+        run: |
+          set -euo pipefail
           cp rootless-build.log roothide-build.log toolchain.txt dist/
           git archive --format=zip HEAD > dist/JiboDancer_source.zip
-          (cd dist && shasum -a 256 *.deb JiboDancer_source.zip > SHA256SUMS)
-      - name: Publish diagnostics and artifacts branch
+          (cd dist && shasum -a 256 *.deb JiboDancer_source.zip > SHA256SUMS && cat SHA256SUMS)
+      - name: Publish diagnostics and delivery branch
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
