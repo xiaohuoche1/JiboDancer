@@ -25,7 +25,6 @@ endif
 BUNDLE_NAME = JiboDancerSettings
 JiboDancerSettings_FILES = src/JBDSettings.m src/JBDConfig.m
 JiboDancerSettings_FRAMEWORKS = Foundation UIKit
-JiboDancerSettings_PRIVATE_FRAMEWORKS = Preferences
 JiboDancerSettings_CFLAGS = -fobjc-arc -fobjc-exceptions -Wall -Wextra -Wno-unused-parameter -Wno-unused-variable -Wno-deprecated-declarations
 JiboDancerSettings_LDFLAGS = -undefined dynamic_lookup
 JiboDancerSettings_INSTALL_PATH = /Library/PreferenceBundles
