@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: jibodancer-${{ github.ref }}
   cancel-in-progress: false
@@ -61,6 +61,22 @@ jobs:
           cp rootless-build.log roothide-build.log toolchain.txt dist/
           git archive --format=zip HEAD > dist/JiboDancer_source.zip
           (cd dist && shasum -a 256 *.deb JiboDancer_source.zip > SHA256SUMS)
+      - name: Publish diagnostics branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          mkdir -p /tmp/jbd-diag
+          cp rootless-build.log roothide-build.log toolchain.txt /tmp/jbd-diag/ 2>/dev/null || true
+          test -d dist && cp -R dist/. /tmp/jbd-diag/ || true
+          cd /tmp/jbd-diag
+          git init -q
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -qm "JiboDancer CI run $GITHUB_RUN_ID logs" || exit 0
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"refs/heads/ci-${GITHUB_RUN_ID}" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
